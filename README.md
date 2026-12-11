@@ -65,9 +65,9 @@ extension/          VS Code extension: extension.js, server.js (review server), 
 skills/html-review/ Claude Code skill: SKILL.md + scripts (notes.py, crop.mjs, annotate_pdf.py)
 .claude-plugin/     plugin + marketplace manifests (the repo root is the plugin)
 scripts/            build_vsix.js: packages dist/html-review-<version>.vsix, no dependencies
-test/               node --test
+test/               node --test "test/*.test.js"
 ```
-- `node --test test/` runs the server tests (Node 18+).
+- `node --test "test/*.test.js"` runs the tests (Node 22+; the browser test skips itself unless Playwright is installed).
 - `node scripts/build_vsix.js [--install]` builds the extension, and installs it with `--install`.
 - To try the plugin from a local checkout: `/plugin marketplace add ./path/to/html-review`.
 - Releases: bump the version in `extension/package.json` and `.claude-plugin/plugin.json`, update `CHANGELOG.md`, then push a `v<version>` tag. CI builds the `.vsix` and attaches it to a GitHub release.

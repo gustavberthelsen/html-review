@@ -33,7 +33,7 @@ jobs:
           node --check skills/html-review/scripts/crop.mjs
           python -m py_compile skills/html-review/scripts/notes.py skills/html-review/scripts/annotate_pdf.py
       - name: Server tests
-        run: node --test test/
+        run: node --test "test/*.test.js"
       - name: notes.py smoke test
         shell: bash
         run: |
