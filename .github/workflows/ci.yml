@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Syntax check
+        shell: bash
+        run: |
+          for f in extension/*.js scripts/*.js test/*.js; do node --check "$f"; done
+          node --check skills/html-review/scripts/crop.mjs
+          python -m py_compile skills/html-review/scripts/notes.py skills/html-review/scripts/annotate_pdf.py
+      - name: Server tests
+        run: node --test test/
+      - name: notes.py smoke test
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/n/.review/page"
+          echo '<html><body>x</body></html>' > "$RUNNER_TEMP/n/page.html"
+          echo '{"notes":[{"id":"a","n":1,"status":"open","type":"text","comment":"hi","anchor":{"textQuote":{"exact":"x"}}}]}' > "$RUNNER_TEMP/n/.review/page/feedback.json"
+          python skills/html-review/scripts/notes.py list --file "$RUNNER_TEMP/n/page.html" | grep -q '#1 \[open\] hi'
+          python skills/html-review/scripts/notes.py reply --file "$RUNNER_TEMP/n/page.html" --n 1 --reply done
+          python skills/html-review/scripts/notes.py list --file "$RUNNER_TEMP/n/page.html" --all | grep -q 'earlier reply: done'
+      - name: Build .vsix
+        run: node scripts/build_vsix.js
+
+  browser:
+    name: browser test (overlay + webview relay)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright (test only)
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null && npm install playwright-core@1 >/dev/null
+          npx playwright install --with-deps chromium-headless-shell
+      - name: Browser test
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/pw
+        run: node --test test/overlay.e2e.test.js
+
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No personal paths or names in tracked files
+        run: |
+          if git ls-files -z | grep -zv '^.github/workflows/ci.yml$' | xargs -0 grep -nIiE 'gustav berthelsen|g\.berthelsen|accenture|agentic workflows|værktøj|/Users/[a-z]' ; then
+            echo "::error::Personal details found (see above)"; exit 1
+          fi
+      - name: Plugin and extension versions match
+        run: |
+          a=$(node -p "require('./extension/package.json').version")
+          b=$(node -p "require('./.claude-plugin/plugin.json').version")
+          [ "$a" = "$b" ] || { echo "::error::extension $a vs plugin $b"; exit 1; }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, browser, hygiene]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check tag and placeholders
+        run: |
+          v=$(node -p "require('./extension/package.json').version")
+          [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "::error::tag ${GITHUB_REF_NAME} does not match version $v"; exit 1; }
+          if grep -rn 'OWNER\|COPYRIGHT_NAME' extension/package.json .claude-plugin LICENSE; then echo "::error::placeholders left"; exit 1; fi
+      - name: Build .vsix
+        run: node scripts/build_vsix.js
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p "require('./extension/package.json').version")
+          notes=$(awk "/^## $v/{f=1;next} /^## /{f=0} f" CHANGELOG.md)
+          gh release create "${GITHUB_REF_NAME}" "dist/html-review-$v.vsix" --title "HTML Review $v" --notes "$notes"

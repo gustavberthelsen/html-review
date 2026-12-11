@@ -1,0 +1,14 @@
+{
+  "name": "html-review",
+  "description": "HTML Review: sticky-note review of HTML pages and PDFs, from VS Code to Claude Code.",
+  "owner": {
+    "name": "gustavberthelsen"
+  },
+  "plugins": [
+    {
+      "name": "html-review",
+      "source": "./",
+      "description": "Sticky-note review loop for HTML and PDF files, paired with the HTML Review VS Code extension."
+    }
+  ]
+}

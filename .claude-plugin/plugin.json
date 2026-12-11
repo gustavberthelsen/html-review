@@ -1,0 +1,10 @@
+{
+  "name": "html-review",
+  "version": "0.1.0",
+  "description": "Pick up sticky notes left on HTML pages and PDFs in the HTML Review VS Code extension: Claude edits the source and replies on each note.",
+  "author": { "name": "gustavberthelsen" },
+  "homepage": "https://github.com/gustavberthelsen/html-review",
+  "repository": "https://github.com/gustavberthelsen/html-review",
+  "license": "MIT",
+  "keywords": ["html", "pdf", "review", "annotation", "feedback", "vscode"]
+}
