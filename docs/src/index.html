@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HTML Review: pin a note on the page, Claude fixes the file</title>
+<meta name="description" content="A free VS Code extension: pin sticky notes on HTML pages and PDFs and send them straight to Claude Code. Claude edits the file and the preview reloads by itself.">
+<meta name="theme-color" content="#F5F5F7">
+<link rel="icon" type="image/png" href="{{icon}}">
+<script>
+  /* theme before first paint: a saved choice wins, else the system setting */
+  (function(){try{var t=localStorage.getItem('hr-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}})();
+</script>
+<style>
+/* Design tokens and components follow a light-first Apple-style system: one accent, glass only for floating chrome,
+   content on opaque paper, 8pt spacing. */
+:root{
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI Variable Text","Segoe UI Variable Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI Variable Display","Segoe UI Variable Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:"SF Mono","Fira Code",Menlo,Monaco,Consolas,monospace;
+  --bg:#F5F5F7;--paper:#FFFFFF;--paper-2:#FAFAFC;
+  --ink:#1D1D1F;--ink2:#515154;--ink3:#6E6E73;
+  --line:rgba(0,0,0,.10);--line-strong:rgba(0,0,0,.18);--wash:rgba(0,0,0,.05);--wash-2:rgba(0,0,0,.08);
+  --primary:#0071E3;--primary-ink:#FFFFFF;
+  --ok:#248A3D;--warn:#B25000;--pin-blue:#007AFF;--pin-green:#34C759;--pin-orange:#FF9500;
+  --glass-bg:rgba(255,255,255,.62);--glass-bg2:rgba(255,255,255,.78);--glass-border:rgba(255,255,255,.72);
+  --glass-hl:inset 0 1px 0 rgba(255,255,255,.95);--glass-sh:0 8px 32px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);
+  --sh-1:0 1px 2px rgba(0,0,0,.04),0 1px 3px rgba(0,0,0,.05);
+  --sh-2:0 2px 4px rgba(0,0,0,.03),0 8px 24px rgba(0,0,0,.06);
+  --sh-3:0 4px 8px rgba(0,0,0,.04),0 24px 56px rgba(0,0,0,.12);
+  --r-xs:8px;--r-sm:12px;--r-md:16px;--r-lg:20px;--r-xl:24px;--r-full:9999px;
+  --ease:cubic-bezier(.25,.46,.45,.94);--ease-out:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1);
+  --d-fast:150ms;--d:250ms;--d-slow:400ms;
+  --gutter:clamp(20px,4vw,32px);--nav-h:56px;
+  --f1:#D6D6DA;--f2:#E9E9EC;--f3:#E1E1E5;--grain:.06;
+  --veil:rgba(245,245,247,.98);--veil-m:rgba(245,245,247,.96);
+  --code-bg:#1D1D1F;--code-ink:#F5F5F7;--code-dim:#A1A1A6;
+}
+html.dark{
+  --bg:#0A0A0C;--paper:#1C1C1E;--paper-2:#242426;
+  --ink:#F5F5F7;--ink2:#A1A1A6;--ink3:#8E8E93;
+  --line:rgba(255,255,255,.12);--line-strong:rgba(255,255,255,.22);--wash:rgba(255,255,255,.07);--wash-2:rgba(255,255,255,.12);
+  --primary:#2997FF;--primary-ink:#000000;
+  --ok:#30D158;--warn:#FF9F0A;--pin-blue:#0A84FF;--pin-green:#30D158;--pin-orange:#FF9F0A;
+  --glass-bg:rgba(36,36,40,.60);--glass-bg2:rgba(52,52,58,.70);--glass-border:rgba(255,255,255,.14);
+  --glass-hl:inset 0 1px 0 rgba(255,255,255,.18);--glass-sh:0 8px 32px rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.4);
+  --sh-1:0 1px 2px rgba(0,0,0,.3),0 1px 3px rgba(0,0,0,.25);
+  --sh-2:0 2px 4px rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.35);
+  --sh-3:0 4px 8px rgba(0,0,0,.3),0 24px 56px rgba(0,0,0,.5);
+  --f1:#38383B;--f2:#18181A;--f3:#111113;--grain:.10;
+  --veil:rgba(10,10,12,.98);--veil-m:rgba(10,10,12,.97);
+  --code-bg:#000000;
+}
+
+/* ---- base ---- */
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;color-scheme:light;scroll-padding-top:96px}
+html.dark{color-scheme:dark}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:17px;line-height:1.47059;letter-spacing:-.022em;
+  font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden;
+  transition:background .4s var(--ease),color .4s var(--ease)}
+button{font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}
+a{color:var(--primary);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:3px}
+img{display:block;max-width:100%;height:auto}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--primary);outline-offset:3px;border-radius:var(--r-xs)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:fixed;left:16px;top:12px;z-index:2000;padding:12px 20px;border-radius:var(--r-full);background:var(--ink);color:var(--bg);font-weight:600;transform:translateY(-200%);opacity:0;transition:transform var(--d) var(--ease),opacity var(--d) var(--ease)}
+.skip:focus{transform:none;opacity:1;text-decoration:none}
+.wrap{max-width:1200px;margin:0 auto;padding:0 var(--gutter)}
+
+/* background: a tonal wash + grain (fallback), and the Hazeglow canvases on top when WebGL2 is available */
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:radial-gradient(58% 50% at 80% 8%,var(--f1) 0%,transparent 74%),radial-gradient(70% 60% at 40% 60%,var(--f2) 0%,transparent 76%),radial-gradient(70% 50% at 50% 118%,var(--f3) 0%,transparent 74%)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var(--grain);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+html.dark body::after{filter:invert(1)}
+.hz{position:fixed;inset:0;z-index:-2;width:100%;height:100%;display:block;pointer-events:none;opacity:0;transition:opacity 1.2s var(--ease)}
+.hz.on{opacity:1}
+.hz2{mix-blend-mode:multiply;-webkit-mask-image:linear-gradient(100deg,rgba(0,0,0,.25) 0%,#000 60%);mask-image:linear-gradient(100deg,rgba(0,0,0,.25) 0%,#000 60%)}
+html.dark .hz2{mix-blend-mode:screen}
+.hz-veil{position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,var(--veil) 0%,var(--veil) 34%,transparent 74%)}
+@media (max-width:760px){.hz-veil{background:var(--veil-m)}}
+html.hz-on body::after{opacity:0;transition:opacity 1.2s var(--ease)}
+
+/* ---- type ---- */
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.display{font-family:var(--display);font-size:clamp(40px,7.2vw,92px);line-height:1;letter-spacing:-.045em;font-weight:700;text-wrap:balance}
+.display .lt{display:block;font-weight:300;letter-spacing:-.05em}
+.display .lt,.display .bd{display:block;animation:rise .9s var(--ease-out) backwards}
+.display .bd{animation-delay:90ms}
+@keyframes rise{from{opacity:0;transform:translateY(.3em)}}
+.title{font-family:var(--display);font-size:clamp(30px,4vw,48px);line-height:1.08;letter-spacing:-.035em;font-weight:700;text-wrap:balance}
+.title .lt{font-weight:300;letter-spacing:-.04em}
+.lead{font-size:clamp(19px,1.7vw,23px);line-height:1.32;color:var(--ink2);letter-spacing:-.022em;max-width:34em;text-wrap:pretty}
+.muted{color:var(--ink2)}
+code,.mono{font-family:var(--mono);font-size:.88em;letter-spacing:0}
+
+/* ---- materials and buttons ---- */
+.glass{background:var(--glass-bg);-webkit-backdrop-filter:blur(40px) saturate(190%);backdrop-filter:blur(40px) saturate(190%);border:1px solid var(--glass-border);box-shadow:var(--glass-hl),var(--glass-sh)}
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-xl);box-shadow:var(--sh-1)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:52px;padding:0 24px;border-radius:var(--r-full);border:0;background:var(--ink);color:var(--bg);font-size:16px;font-weight:600;white-space:nowrap;transition:transform var(--d) var(--ease),background var(--d) var(--ease)}
+.btn:hover{transform:translateY(-2px);text-decoration:none}
+.btn.ghost{background:var(--wash);color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--wash-2)}
+.btn.primary{background:var(--primary);color:var(--primary-ink)}
+.link-go{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:600;color:var(--ink)}
+.link-go svg{transition:transform var(--d) var(--ease)}
+.link-go:hover{text-decoration:none}
+.link-go:hover svg{transform:translateX(4px)}
+
+/* ---- nav: floating glass pill ---- */
+.nav{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:100;height:var(--nav-h);width:max-content;max-width:calc(100vw - 24px);display:flex;align-items:center;gap:4px;padding:6px 6px 6px 12px;border-radius:var(--r-full)}
+.nav>*{flex:none}
+.nav-brand{display:flex;align-items:center;gap:10px;margin-right:8px;color:var(--ink);font-weight:600;font-size:15px;letter-spacing:-.016em;min-height:44px;white-space:nowrap}
+.nav-brand:hover{text-decoration:none}
+.nav-brand img{width:28px;height:28px;border-radius:7px}
+.nav-item{white-space:nowrap;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:var(--r-full);color:var(--ink2);font-size:15px;font-weight:500;letter-spacing:-.014em;transition:background var(--d) var(--ease),color var(--d) var(--ease)}
+.nav-item:hover{background:var(--wash);color:var(--ink);text-decoration:none}
+.nav-sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.nav-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;height:44px;padding:0 12px;border-radius:var(--r-full);border:0;background:none;color:var(--ink2);font-size:15px;font-weight:500;transition:background var(--d) var(--ease),color var(--d) var(--ease)}
+.nav-btn:hover{background:var(--wash);color:var(--ink);text-decoration:none}
+@media (max-width:760px){.nav-item{display:none}.nav-sep{display:none}.nav-btn .lbl{display:none}}
+
+/* ---- sections ---- */
+section{padding:72px 0}
+.sec-head{max-width:760px;margin-bottom:40px}
+.sec-head .title{margin-top:12px}
+.sec-head .lead{margin-top:16px}
+
+/* hero */
+.hero{padding-top:calc(var(--nav-h) + 88px);padding-bottom:40px}
+.hero .display{margin-top:16px}
+.hero .lead{margin-top:24px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:20px;font-size:14px;color:var(--ink3)}
+.facts span{display:inline-flex;align-items:center;gap:6px}
+.facts svg.i{width:16px;height:16px;color:var(--ok)}
+.shot{margin-top:56px;border-radius:var(--r-xl);overflow:hidden;background:var(--paper);border:1px solid var(--line);box-shadow:var(--sh-3)}
+.shot .bar{display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--paper-2);font-size:13px;color:var(--ink3)}
+.shot .bar i{width:10px;height:10px;border-radius:50%;background:var(--line-strong)}
+.shot .bar b{margin-left:8px;font-weight:600;color:var(--ink2)}
+figcaption{margin-top:16px;font-size:14px;color:var(--ink3);max-width:60em}
+.legend{display:inline-flex;align-items:center;gap:6px;margin-right:12px;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.step{padding:28px;border-radius:var(--r-xl)}
+.step .n{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;color:var(--ink3);letter-spacing:.04em;text-transform:uppercase}
+.step .ic{width:44px;height:44px;border-radius:var(--r-sm);display:grid;place-items:center;background:var(--wash);color:var(--ink)}
+.step h3{font-size:21px;letter-spacing:-.025em;margin:20px 0 8px}
+.step p{color:var(--ink2);font-size:16px}
+.step .ok{color:var(--ok);font-weight:600}
+
+/* prompt demo */
+.prompt-wrap{display:grid;grid-template-columns:5fr 7fr;gap:40px;align-items:center}
+.term{background:var(--code-bg);color:var(--code-ink);border-radius:var(--r-xl);padding:24px;box-shadow:var(--sh-3);font-family:var(--mono);font-size:15px;line-height:1.6;min-height:220px;border:1px solid var(--line)}
+.term .hd{display:flex;align-items:center;justify-content:space-between;color:var(--code-dim);font-family:var(--sans);font-size:13px;margin-bottom:16px;letter-spacing:-.01em}
+.term .note{display:block;color:var(--code-dim);margin-bottom:12px;white-space:pre-wrap}
+.term .out{white-space:pre-wrap;word-break:break-word}
+.term .tag{color:#64D2FF}
+.term .caret{display:inline-block;width:9px;height:1.15em;vertical-align:-3px;background:var(--code-ink);margin-left:1px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.term .foot{margin-top:16px;font-family:var(--sans);font-size:13px;color:var(--code-dim)}
+.term kbd{font-family:var(--sans);font-size:12px;font-weight:600;padding:2px 7px;border-radius:6px;border:1px solid rgba(255,255,255,.25);color:var(--code-ink)}
+
+/* features */
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.feat{padding:28px;border-radius:var(--r-xl)}
+.feat .ic{width:44px;height:44px;border-radius:var(--r-sm);display:grid;place-items:center;color:#fff}
+.feat h3{font-size:19px;letter-spacing:-.022em;margin:18px 0 6px}
+.feat p{color:var(--ink2);font-size:16px}
+
+/* gallery */
+.gallery{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:16px}
+.gallery figure{margin:0}
+.gallery img{border-radius:var(--r-lg);border:1px solid var(--line);box-shadow:var(--sh-2)}
+
+/* privacy */
+.privacy{display:grid;grid-template-columns:5fr 7fr;gap:40px;align-items:start;padding:40px;border-radius:var(--r-xl)}
+.privacy ul{list-style:none;padding:0;display:grid;gap:16px}
+.privacy li{display:flex;gap:14px;align-items:flex-start}
+.privacy li svg.i{margin-top:3px;color:var(--ok)}
+.privacy li b{display:block;letter-spacing:-.02em}
+.privacy li span{color:var(--ink2);font-size:16px}
+
+/* install */
+.install{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.inst{padding:28px;border-radius:var(--r-xl);display:flex;flex-direction:column;gap:16px;min-width:0}
+.cmd code{min-width:0}
+.inst .n{font-size:13px;font-weight:600;color:var(--ink3);letter-spacing:.04em;text-transform:uppercase}
+.inst h3{font-size:22px;letter-spacing:-.025em}
+.inst p{color:var(--ink2);font-size:16px}
+.cmd{display:flex;align-items:center;gap:8px;background:var(--code-bg);color:var(--code-ink);border-radius:var(--r-md);padding:6px 6px 6px 16px;min-height:52px}
+.cmd code{flex:1;overflow-x:auto;white-space:nowrap;font-size:14px;scrollbar-width:none}
+.cmd code::-webkit-scrollbar{display:none}
+.copy{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--r-sm);border:0;background:rgba(255,255,255,.08);color:var(--code-ink);flex:none;transition:background var(--d) var(--ease)}
+.copy:hover{background:rgba(255,255,255,.16)}
+.copy .i{width:18px;height:18px}
+.copy.done{color:#30D158}
+.req{font-size:14px;color:var(--ink3)}
+
+/* footer */
+.site-footer{padding:64px 0 48px;color:var(--ink3);font-size:14px;background:linear-gradient(180deg,transparent 0,var(--veil) 64px)}
+.site-footer .wrap{position:relative;display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center;padding-top:24px}
+.site-footer .wrap::before{content:"";position:absolute;left:var(--gutter);right:var(--gutter);top:0;height:1px;background:var(--line)}
+.site-footer .brand{display:flex;align-items:center;gap:10px;color:var(--ink2);font-weight:600}
+.site-footer .brand img{width:24px;height:24px;border-radius:6px}
+.site-footer nav{display:flex;gap:20px;flex-wrap:wrap}
+.site-footer a{color:var(--ink2)}
+.site-footer p{flex-basis:100%}
+
+/* reveal on scroll */
+.rv{opacity:0;transform:translateY(16px);transition:opacity .7s var(--ease-out),transform .7s var(--ease-out)}
+.rv.in{opacity:1;transform:none}
+
+@media (max-width:960px){
+  .features{grid-template-columns:1fr 1fr}
+  .step{padding:24px}
+  .prompt-wrap,.privacy{grid-template-columns:1fr}
+}
+@media (max-width:760px){.steps{grid-template-columns:1fr}}
+@media (max-width:640px){
+  section{padding:56px 0}
+  .steps,.features,.install,.gallery{grid-template-columns:1fr}
+  .privacy{padding:28px}
+  .hero{padding-top:calc(var(--nav-h) + 56px)}
+  .btn{width:100%}
+  .shot{margin-top:40px;border-radius:var(--r-lg)}
+  .shot .bar{height:32px}
+  .term{font-size:13.5px;padding:20px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+  .rv{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<canvas class="hz" id="hz" aria-hidden="true"></canvas>
+<canvas class="hz hz2" id="hz2" aria-hidden="true"></canvas>
+<div class="hz-veil" aria-hidden="true"></div>
+
+<header class="nav glass">
+  <a class="nav-brand" href="#top"><img src="{{icon}}" alt="">HTML Review</a>
+  <a class="nav-item" href="#how">How it works</a>
+  <a class="nav-item" href="#features">Features</a>
+  <a class="nav-item" href="#install">Install</a>
+  <span class="nav-sep"></span>
+  <button class="nav-btn" id="theme" type="button" aria-label="Switch to dark mode"></button>
+  <a class="nav-btn" href="https://github.com/gustavberthelsen/html-review" aria-label="HTML Review on GitHub">
+    <svg class="i" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg><span class="lbl">GitHub</span>
+  </a>
+</header>
+
+<main id="main">
+  <!-- hero -->
+  <section class="hero" id="top">
+    <div class="wrap">
+      <p class="eyebrow">For VS Code and Claude Code</p>
+      <h1 class="display"><span class="lt">Pin a note on the page.</span><span class="bd">Claude fixes the file.</span></h1>
+      <p class="lead">HTML Review opens your HTML page or PDF in a VS Code tab. Point at what's wrong, write a note, and send it to Claude Code. Claude edits the file and the page updates in front of you.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/gustavberthelsen/html-review/releases/latest">
+          <svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>Download for VS Code
+        </a>
+        <a class="btn ghost" href="#how">See how it works</a>
+      </div>
+      <p class="facts">
+        <span><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Free and open source (MIT)</span>
+        <span><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>macOS, Windows and Linux</span>
+        <span><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Runs on your machine</span>
+      </p>
+      <figure class="rv">
+        <div class="shot">
+          <div class="bar" aria-hidden="true"><i></i><i></i><i></i><b>Review · report.html</b></div>
+          <img src="{{img:hero}}" width="1920" height="1200" alt="A sample report open in HTML Review. Three numbered pins mark notes: a green one on a resolved text note, an orange one where Claude replied, and a blue open note on the chart with its card showing the Claude button.">
+        </div>
+        <figcaption>A real screenshot of a sample report.
+          <span class="legend"><span class="dot" style="background:var(--pin-green)"></span>done</span>
+          <span class="legend"><span class="dot" style="background:var(--pin-orange)"></span>Claude replied</span>
+          <span class="legend"><span class="dot" style="background:var(--pin-blue)"></span>open</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- how it works -->
+  <section id="how">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <p class="eyebrow">How it works</p>
+        <h2 class="title"><span class="lt">Three steps,</span> one conversation</h2>
+        <p class="lead">No copying screenshots into the chat and no describing where on the page you mean. The note knows where it is.</p>
+      </div>
+      <div class="steps">
+        <article class="step paper rv">
+          <div class="n"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v6"/><path d="M9 10h6"/></svg></span>Step 1</div>
+          <h3>Pin a note</h3>
+          <p>Right-click a file and choose <b>Review with Claude</b>. Select text, click an element or drag a box, then write what should change.</p>
+        </article>
+        <article class="step paper rv">
+          <div class="n"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></span>Step 2</div>
+          <h3>Send it to Claude</h3>
+          <p>Click <b>→ Claude</b>. The note lands in Claude Code's chat input with its exact spot attached. Add to it if you like, then press Enter.</p>
+        </article>
+        <article class="step paper rv">
+          <div class="n"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></span>Step 3</div>
+          <h3>Watch it change</h3>
+          <p>Claude edits the file in the same conversation. The tab reloads by itself and keeps your place, and the pin turns <span class="ok">green</span>.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- the prompt -->
+  <section id="prompt">
+    <div class="wrap prompt-wrap">
+      <div class="rv">
+        <p class="eyebrow">What Claude receives</p>
+        <h2 class="title" style="margin-top:12px"><span class="lt">Every note</span> arrives anchored</h2>
+        <p class="lead" style="margin-top:16px">Each note carries the file, the note number, the page for PDFs, and the text or element it sits on. Claude goes straight to the right line.</p>
+      </div>
+      <div class="term rv" aria-label="Example of the prompt a note produces">
+        <div class="hd"><span>Claude Code · chat input</span><span>not sent yet</span></div>
+        <span class="note">Your note: "make this the headline"</span>
+        <span class="out" id="typed"></span><span class="caret" aria-hidden="true"></span>
+        <div class="foot">Nothing is sent until you press <kbd>Enter</kbd>.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- features -->
+  <section id="features">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <p class="eyebrow">Features</p>
+        <h2 class="title"><span class="lt">Small tool,</span> whole review loop</h2>
+      </div>
+      <div class="features">
+        <article class="feat paper rv">
+          <div class="ic" style="background:#007AFF"><svg class="i" viewBox="0 0 24 24"><path d="M5 3a2 2 0 0 0-2 2"/><path d="M19 3a2 2 0 0 1 2 2"/><path d="M21 19a2 2 0 0 1-2 2"/><path d="M5 21a2 2 0 0 1-2-2"/><path d="M9 3h1"/><path d="M9 21h1"/><path d="M14 3h1"/><path d="M14 21h1"/><path d="M3 9v1"/><path d="M21 9v1"/><path d="M3 14v1"/><path d="M21 14v1"/></svg></div>
+          <h3>Text, element or box</h3>
+          <p>Comment on selected words, on any element of an HTML page, or on an area you drag out.</p>
+        </article>
+        <article class="feat paper rv">
+          <div class="ic" style="background:#FF3B30"><svg class="i" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></div>
+          <h3>PDFs too</h3>
+          <p>PDFs open in a built-in viewer with the same notes, and each note knows its page.</p>
+        </article>
+        <article class="feat paper rv">
+          <div class="ic" style="background:#34C759"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></div>
+          <h3>Live reload</h3>
+          <p>When the file changes, the tab reloads in place and keeps your scroll position.</p>
+        </article>
+        <article class="feat paper rv">
+          <div class="ic" style="background:#FF9500"><svg class="i" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></div>
+          <h3>Replies on every pin</h3>
+          <p>With the Claude Code plugin, Claude answers on each note: green when done, orange when it has a question.</p>
+        </article>
+        <article class="feat paper rv">
+          <div class="ic" style="background:#AF52DE"><svg class="i" viewBox="0 0 24 24"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/></svg></div>
+          <h3>Feedback on other people's PDFs</h3>
+          <p>Reviewing someone else's document? Claude turns your notes into standard PDF comments or a written summary.</p>
+        </article>
+        <article class="feat paper rv">
+          <div class="ic" style="background:#5856D6"><svg class="i" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></div>
+          <h3>Nothing else to install</h3>
+          <p>The review server is built into the extension. It works in VS Code on macOS, Windows and Linux.</p>
+        </article>
+      </div>
+      <div class="gallery">
+        <figure class="rv">
+          <img src="{{img:panel}}" width="1920" height="1200" loading="lazy" alt="The Review notes panel listing three notes with their state: resolved, Claude replied, and open, with buttons to copy them as a prompt or clear resolved notes.">
+          <figcaption>All notes in one list, with their state.</figcaption>
+        </figure>
+        <figure class="rv">
+          <img src="{{img:pdf}}" width="1600" height="1000" loading="lazy" alt="A PDF open in the built-in viewer at 80 percent, with a text note on a sentence and a box note around three key figures.">
+          <figcaption>PDFs work the same way: a text note and a box note.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- privacy -->
+  <section id="privacy">
+    <div class="wrap">
+      <div class="privacy paper rv">
+        <div>
+          <p class="eyebrow">Private by design</p>
+          <h2 class="title" style="margin-top:12px"><span class="lt">Your files</span> stay yours</h2>
+        </div>
+        <ul>
+          <li><svg class="i" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><div><b>Runs on your own machine</b><span>The preview is served from 127.0.0.1 only, and every change needs a random per-session key.</span></div></li>
+          <li><svg class="i" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></svg><div><b>No telemetry</b><span>Nothing is sent anywhere. Notes only reach Claude when you press Enter in the chat.</span></div></li>
+          <li><svg class="i" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><div><b>Your files are never touched by the preview</b><span>Only Claude edits your files, when you ask it to.</span></div></li>
+          <li><svg class="i" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><div><b>Notes live next to your file</b><span>Plain JSON in a <code>.review</code> folder beside the page, easy to keep or ignore in git.</span></div></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- install -->
+  <section id="install">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <p class="eyebrow">Install</p>
+        <h2 class="title"><span class="lt">Up and running</span> in a minute</h2>
+      </div>
+      <div class="install">
+        <article class="inst paper rv">
+          <p class="n">Step 1 · The VS Code extension</p>
+          <h3>Install the extension</h3>
+          <p>Download the <code>.vsix</code> file from the <a href="https://github.com/gustavberthelsen/html-review/releases/latest">latest release</a>, then run this in a terminal, or use <b>Extensions: Install from VSIX…</b> in VS Code.</p>
+          <div class="cmd"><code>code --install-extension html-review-0.1.0.vsix</code><button class="copy" type="button" aria-label="Copy command"></button></div>
+          <p class="req">Needs VS Code 1.90 or later. Install the Claude Code extension too, so notes are pasted into the chat for you.</p>
+        </article>
+        <article class="inst paper rv">
+          <p class="n">Step 2 · Optional</p>
+          <h3>Add the Claude Code plugin</h3>
+          <p>Lets Claude pick up all your notes at once, see a screenshot of each spot, and reply on every pin. Type these in Claude Code:</p>
+          <div class="cmd"><code>/plugin marketplace add gustavberthelsen/html-review</code><button class="copy" type="button" aria-label="Copy command"></button></div>
+          <div class="cmd"><code>/plugin install html-review@html-review</code><button class="copy" type="button" aria-label="Copy command"></button></div>
+          <p class="req">The plugin's scripts need Python 3.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span class="brand"><img src="{{icon}}" alt="">HTML Review</span>
+    <nav aria-label="Project links">
+      <a href="https://github.com/gustavberthelsen/html-review">Source on GitHub</a>
+      <a href="https://github.com/gustavberthelsen/html-review/issues">Report an issue</a>
+      <a href="https://github.com/gustavberthelsen/html-review/blob/main/LICENSE">MIT license</a>
+    </nav>
+    <p>An independent open-source project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.</p>
+  </div>
+</footer>
+
+<script>{{hazeglow}}</script>
+<script>
+(function(){
+  'use strict';
+  var root=document.documentElement;
+  var reduced=function(){return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)};
+
+  /* ---------- theme toggle ---------- */
+  var SUN='<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+  var MOON='<svg class="i" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+  var btn=document.getElementById('theme'),meta=document.querySelector('meta[name=theme-color]');
+  function paint(){
+    var dark=root.classList.contains('dark');
+    btn.innerHTML=dark?SUN:MOON;
+    btn.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');
+    meta.content=getComputedStyle(root).getPropertyValue('--bg').trim()||(dark?'#0A0A0C':'#F5F5F7');
+  }
+  btn.addEventListener('click',function(){
+    root.classList.toggle('dark');
+    try{localStorage.setItem('hr-theme',root.classList.contains('dark')?'dark':'light')}catch(e){}
+    paint();
+  });
+  paint();
+
+  /* ---------- copy buttons ---------- */
+  var COPY='<svg class="i" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
+  var CHECK='<svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>';
+  document.querySelectorAll('.copy').forEach(function(b){
+    b.innerHTML=COPY;
+    b.addEventListener('click',function(){
+      var text=b.parentNode.querySelector('code').textContent;
+      var done=function(){b.innerHTML=CHECK;b.classList.add('done');b.setAttribute('aria-label','Copied');
+        setTimeout(function(){b.innerHTML=COPY;b.classList.remove('done');b.setAttribute('aria-label','Copy command')},1600)};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,function(){});
+      else{var r=document.createRange();r.selectNodeContents(b.parentNode.querySelector('code'));var s=getSelection();s.removeAllRanges();s.addRange(r)}
+    });
+  });
+
+  /* ---------- typed prompt ---------- */
+  var PROMPT='[review: "/projects/q3/report.html" · note #3 · text "Revenue grew 12%"] make this the headline';
+  var out=document.getElementById('typed');
+  function render(n){
+    var t=PROMPT.slice(0,n),end=PROMPT.indexOf(']')+1;
+    var esc=function(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')};
+    out.innerHTML=n<=end?'<span class="tag">'+esc(t)+'</span>':'<span class="tag">'+esc(t.slice(0,end))+'</span>'+esc(t.slice(end));
+  }
+  if(reduced()||!('IntersectionObserver' in window))render(PROMPT.length);
+  else{
+    render(0);
+    var started=false;
+    new IntersectionObserver(function(es,io){
+      if(started||!es.some(function(e){return e.isIntersecting}))return;
+      started=true;io.disconnect();
+      var i=0;(function tick(){i+=2;render(Math.min(i,PROMPT.length));if(i<PROMPT.length)setTimeout(tick,28)})();
+    },{threshold:.5}).observe(out.closest('.term'));
+  }
+
+  /* ---------- reveal on scroll ---------- */
+  var rv=document.querySelectorAll('.rv');
+  if(reduced()||!('IntersectionObserver' in window))rv.forEach(function(el){el.classList.add('in')});
+  else{
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px'});
+    rv.forEach(function(el){io.observe(el)});
+  }
+
+  /* ---------- background: a slow grey Hazeglow glow (halo + ribbons), CSS wash as fallback ---------- */
+  var H=window.Hazeglow;
+  var COMMON={version:1,mesh:[],hover:0,hoverMode:'pull',effect:'none',effectSize:8,effectAmount:0.5,loop:0,motion:'drift'};
+  var LOOK={
+    dark:{
+      halo:{seed:13,shape:'blob',center:[0.9,0.08],size:[0.95,0.78],roundness:1,softness:0.97,rotation:0,rampDirection:0.25,angle:90,warp:0.3,warpScale:1.2,speed:0.5,grain:0.5,
+        palette:['#ffffff','#cfcfcf','#7a7a7a','#303030','#0a0a0a','$bg'],background:'$bg'},
+      ribbons:{seed:18,shape:'ring',center:[0.62,0.55],size:[1.35,1.0],softness:0.85,roundness:0.5,rotation:0,rampDirection:0.5,angle:90,warp:0.55,warpScale:1.1,speed:0.5,grain:0,
+        palette:['#000000','#202020','#7c7c7c','#202020','#000000'],background:'#000000'}
+    },
+    light:{
+      halo:{seed:13,shape:'blob',center:[0.9,0.08],size:[0.95,0.78],roundness:1,softness:0.97,rotation:0,rampDirection:0.25,angle:90,warp:0.3,warpScale:1.2,speed:0.5,grain:0.4,
+        palette:['#2e2e2e','#5c5c5c','#979797','#c8c8c8','#e2e2e2','$bg'],background:'$bg'},
+      ribbons:{seed:18,shape:'ring',center:[0.62,0.55],size:[1.35,1.0],softness:0.85,roundness:0.5,rotation:0,rampDirection:0.5,angle:90,warp:0.55,warpScale:1.1,speed:0.5,grain:0,
+        palette:['#ffffff','#dadada','#8c8c8c','#dadada','#ffffff'],background:'#ffffff'}
+    },
+    ribbonScale:0.5
+  };
+  var FPS=30;
+  function theme(){return root.classList.contains('dark')?'dark':'light'}
+  function pageBg(){var c=getComputedStyle(root).getPropertyValue('--bg').trim();return /^#[0-9a-f]{6}$/i.test(c)?c:(theme()==='dark'?'#0a0a0c':'#f5f5f7')}
+  function build(spec,bg){var s=Object.assign({},COMMON,spec);s.palette=spec.palette.map(function(c){return c==='$bg'?bg:c});if(s.background==='$bg')s.background=bg;return H.parseConfig(s)}
+  (function glow(){
+    if(!H||typeof H.createRenderer!=='function')return;
+    var cH=document.getElementById('hz'),cR=document.getElementById('hz2'),rH=null,rR=null;
+    try{rH=H.createRenderer(cH);rR=H.createRenderer(cR)}catch(e){}
+    if(!rH||!rR){try{if(rH)rH.dispose();if(rR)rR.dispose()}catch(e){}return}   /* no WebGL2 (or software only): keep the CSS wash */
+    var layers=[{canvas:cH,r:rH,scale:1,t:0},{canvas:cR,r:rR,scale:LOOK.ribbonScale,t:0}];
+    var live=false,last=0,raf=0,failed=false;
+    function fail(){failed=true;if(raf)cancelAnimationFrame(raf);root.classList.remove('hz-on');layers.forEach(function(L){L.canvas.classList.remove('on');try{L.r.dispose()}catch(e){}})}
+    function resolve(){var bg=pageBg(),look=LOOK[theme()];layers[0].cfg=build(look.halo,bg);layers[1].cfg=build(look.ribbons,bg)}
+    function size(){layers.forEach(function(L){var m=L.r.maxSize||4096;L.r.resize(Math.min(m,Math.max(1,Math.round(L.canvas.clientWidth*L.scale))),Math.min(m,Math.max(1,Math.round(L.canvas.clientHeight*L.scale))))})}
+    function draw(){if(!live||failed)return;try{layers.forEach(function(L){L.r.render(L.cfg,L.t)})}catch(e){fail()}}
+    function frame(now){
+      raf=0;
+      if(failed||document.hidden||reduced()){last=0;return}
+      if(!last)last=now;
+      var dt=now-last;
+      if(dt>=1000/FPS-2){var s=Math.min(.1,dt/1000);layers.forEach(function(L){L.t+=s*L.cfg.speed});last=now;draw()}
+      raf=requestAnimationFrame(frame);
+    }
+    function start(){if(live&&!failed&&!raf&&!document.hidden&&!reduced()){last=0;raf=requestAnimationFrame(frame)}}
+    Promise.all([rH.ready,rR.ready]).then(function(ok){
+      if(!ok[0]||!ok[1]){fail();return}
+      live=true;resolve();size();draw();
+      layers.forEach(function(L){L.canvas.classList.add('on')});root.classList.add('hz-on');
+      start();
+    },fail);
+    new ResizeObserver(function(){if(live){size();draw()}}).observe(cH);
+    new MutationObserver(function(){if(live){resolve();draw()}}).observe(root,{attributes:true,attributeFilter:['class']});
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)start()});
+    addEventListener('pagehide',function(){if(raf)cancelAnimationFrame(raf);layers.forEach(function(L){try{L.r.dispose()}catch(e){}})});
+  })();
+})();
+</script>
+</body>
+</html>
