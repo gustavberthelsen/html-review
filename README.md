@@ -22,13 +22,24 @@ Works on macOS, Windows and Linux. Not affiliated with Anthropic.
 It needs VS Code 1.90+ (or Cursor/VSCodium) and nothing else: the review server is built in.
 For **→ Claude** to paste notes for you, install the [Claude Code extension](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code). Without it, notes are copied to the clipboard.
 
-### 2. The Claude Code plugin (optional, recommended)
-In Claude Code:
+### 2. The Claude Code skill (optional, recommended)
+This adds the `sticky` skill, which runs when you send a `[review: …]` note or say "pick up my notes on page.html". It needs Python 3 for the note scripts. Pick **one** of the two ways:
+
+**A. As a plugin**, in Claude Code:
 ```
 /plugin marketplace add gustavberthelsen/sticky
 /plugin install sticky@sticky
 ```
-This adds the `sticky` skill, which runs when you send a `[review: …]` note or say "pick up my notes on page.html". Needs Python 3 for the note scripts.
+
+**B. As a personal skill**, if `/plugin marketplace add` says it is *blocked by enterprise policy* (your organisation only allows approved marketplaces). Same skill, no marketplace. In a terminal:
+```
+git clone https://github.com/gustavberthelsen/sticky
+python3 sticky/scripts/install_personal.py
+```
+On Windows, use `py -3` instead of `python3`. Restart Claude Code afterwards. To update: `git pull` and run the script again. Remove it with `--uninstall`; `--dry-run` shows what it would do. Check your organisation's rules for personal skills first.
+
+The skill and the VS Code extension are separate installs. If your organisation restricts VS Code extensions, ask your IT team to allow `gustavberthelsen.sticky`: without the extension you can't pin notes.
+
 - Screenshot crops (optional): `npm install -g playwright-core && npx playwright install chromium-headless-shell`. Google Chrome or Edge also works as the browser.
 - Annotated-PDF export (optional): `python3 -m pip install pypdf`.
 

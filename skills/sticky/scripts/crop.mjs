@@ -13,15 +13,12 @@
  * exits with code 3 and prints how to install them; cropping is optional for the skill.
  */
 import { createRequire } from 'node:module';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import fs from 'node:fs';
 import { spawn, execSync } from 'node:child_process';
+import { REPO, findSticky, NOT_FOUND_HINT } from './sticky_paths.mjs';
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const REPO = path.resolve(HERE, '../../..');                 // plugin root = repo root
-const SERVER = path.join(REPO, 'extension', 'server.js');
-const OVERLAY = path.join(REPO, 'extension', 'media', 'overlay.js');
 const INSTALL_HINT = 'Install once with:  npm install -g playwright-core  &&  npx playwright install chromium-headless-shell\n' +
   '(or set PLAYWRIGHT_MODULE to a folder that contains node_modules/playwright-core). Google Chrome or Edge also works as the browser.';
 
@@ -44,6 +41,12 @@ function fail(msg, code = 1) {
   console.error(msg);
   process.exit(code);
 }
+
+// The review server and overlay: from the repo (plugin install) or the installed VS Code extension (personal skill)
+const STICKY = findSticky();
+if (!STICKY) fail(NOT_FOUND_HINT, 3);
+const SERVER = STICKY.server;
+const OVERLAY = STICKY.overlay;
 
 // playwright-core or playwright, from: $PLAYWRIGHT_MODULE, the current folder, this plugin, or the global npm root
 function loadPlaywright() {

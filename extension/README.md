@@ -14,6 +14,7 @@ The review server is built in, so there's nothing else to install. For automatic
 /plugin marketplace add gustavberthelsen/sticky
 /plugin install sticky@sticky
 ```
+If your organisation blocks plugin marketplaces, install the skill as a personal skill instead: `git clone https://github.com/gustavberthelsen/sticky`, then `python3 sticky/scripts/install_personal.py` (on Windows `py -3`).
 
 Notes are saved next to the file in `.review/`. Files are never modified by the preview. Everything runs on `127.0.0.1`, with no telemetry.
 
