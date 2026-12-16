@@ -10,7 +10,7 @@ const { spawn } = require('child_process');
 const { start, sidecarDir, mergeNotes } = require('../extension/server');
 
 // A folder with spaces and non-ASCII characters, like real document folders
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'html review æøå '));
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'sticky æøå '));
 const ROOT = fs.realpathSync(TMP);
 const SUB = path.join(ROOT, 'Sub folder');
 fs.mkdirSync(SUB);

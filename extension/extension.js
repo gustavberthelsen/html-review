@@ -1,4 +1,4 @@
-// HTML Review for VS Code: opens an HTML page or PDF in an editor tab with a sticky-note overlay,
+// Sticky for VS Code: opens an HTML page or PDF in an editor tab with a sticky-note overlay,
 // and relays "→ Claude" notes from the page into the Claude Code chat panel.
 'use strict';
 const vscode = require('vscode');
@@ -12,7 +12,7 @@ const panels = new Map();   // file path -> WebviewPanel
 const servers = new Map();  // root folder -> Promise<server>
 
 function activate(context) {
-  context.subscriptions.push(vscode.commands.registerCommand('htmlReview.open', (uri) => open(uri, context)));
+  context.subscriptions.push(vscode.commands.registerCommand('sticky.open', (uri) => open(uri, context)));
 }
 
 async function deactivate() {
@@ -59,11 +59,11 @@ async function open(uri, context) {
     u.searchParams.set('vscode', '1');
     url = u.toString();
   } catch (e) {
-    vscode.window.showErrorMessage('HTML Review could not start: ' + e.message);
+    vscode.window.showErrorMessage('Sticky could not start: ' + e.message);
     return;
   }
 
-  const panel = vscode.window.createWebviewPanel('htmlReview', 'Review · ' + path.basename(file), vscode.ViewColumn.Beside,
+  const panel = vscode.window.createWebviewPanel('sticky', 'Sticky · ' + path.basename(file), vscode.ViewColumn.Beside,
     { enableScripts: true, retainContextWhenHidden: true });
   panel.iconPath = new vscode.ThemeIcon('comment-discussion');
   panel.webview.html = pageHtml(url);
@@ -107,7 +107,7 @@ async function deliver(text) {
     return;
   }
   await vscode.commands.executeCommand('claude-vscode.focus');
-  if (vscode.workspace.getConfiguration('htmlReview').get('autoPaste', true)) {
+  if (vscode.workspace.getConfiguration('sticky').get('autoPaste', true)) {
     await new Promise((r) => setTimeout(r, 400));
     try { await vscode.commands.executeCommand('editor.action.clipboardPasteAction'); } catch (_) { /* manual paste fallback */ }
     vscode.window.setStatusBarMessage(`$(comment-discussion) Note added to Claude's prompt. If it isn't there, press ${PASTE_KEY}`, 8000);

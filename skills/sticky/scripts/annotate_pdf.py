@@ -4,7 +4,7 @@ annotate_pdf.py: write review notes into a copy of a PDF as standard PDF comment
 
   python3 annotate_pdf.py --file doc.pdf [--all] [--replies] [--author NAME] [--out OUT.pdf]
 
-Reads <dir>/.review/<name.pdf>/feedback.json (written by the HTML Review extension). Needs: pip install pypdf
+Reads <dir>/.review/<name.pdf>/feedback.json (written by the Sticky extension). Needs: pip install pypdf
 - Text notes become Highlight annotations on the selected lines.
 - Box notes become rectangle (Square) annotations.
 Each one carries "#N: comment" as its comment, so it shows in Preview's and

@@ -36,7 +36,7 @@ const pw = loadPlaywright();
 test('overlay ↔ VS Code webview relay', { skip: !pw && 'Playwright not installed', timeout: 90000 }, async (t) => {
   const browser = await launch(pw.chromium);
   if (!browser) return t.skip('no Chromium for Playwright');
-  const TMP = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'html-review-e2e ')));
+  const TMP = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sticky-e2e ')));
   const FILE = path.join(TMP, 'page.html');
   fs.writeFileSync(FILE, '<!DOCTYPE html><html><body style="font:16px sans-serif;padding:40px"><h1>Quarterly update</h1><p id="rev">Revenue grew 12% year over year.</p></body></html>');
   const srv = await start({ root: TMP });
@@ -54,7 +54,7 @@ test('overlay ↔ VS Code webview relay', { skip: !pw && 'Playwright not install
        <iframe id="page" src="${new URL(pageUrl).pathname}?vscode=1" style="width:100%;height:780px;border:0"></iframe></body>` }));
     await pa.goto(BASE + '/__host.html');
     const fa = await (await pa.$('#page')).contentFrame();
-    await fa.waitForFunction(() => !!document.querySelector('html-review-overlay'));
+    await fa.waitForFunction(() => !!document.querySelector('sticky-overlay'));
     assert.strictEqual(await fa.locator('[data-act="send-all"]').count(), 1, 'send-all button in VS Code mode');
     // The overlay only talks to a parent that identified itself from a vscode-webview:// origin
     await fa.evaluate(() => window.dispatchEvent(new MessageEvent('message', { data: { type: 'review:host' }, origin: 'vscode-webview://abc', source: window.parent })));
@@ -100,7 +100,7 @@ test('overlay ↔ VS Code webview relay', { skip: !pw && 'Playwright not install
     const pb = await ctxB.newPage(); watch(pb);
     await pb.goto('http://localhost:' + hostPort + '/');
     let fbr = await (await pb.$('#page')).contentFrame();
-    await fbr.waitForFunction(() => !!document.querySelector('html-review-overlay'));
+    await fbr.waitForFunction(() => !!document.querySelector('sticky-overlay'));
     await pb.waitForTimeout(300);
     let got = await fbr.evaluate(() => window.__got);
     assert.ok(got.some((g) => g.data && g.data.type === 'review:host' && g.origin === 'http://localhost:' + hostPort), 'handshake on load');
@@ -119,7 +119,7 @@ test('overlay ↔ VS Code webview relay', { skip: !pw && 'Playwright not install
       try { reloaded = (await fbr.evaluate(() => performance.timeOrigin)) !== before; } catch (_) { /* navigating */ }
     }
     assert.ok(reloaded, 'page reloads after the file changes');
-    await fbr.waitForFunction(() => !!document.querySelector('html-review-overlay'));
+    await fbr.waitForFunction(() => !!document.querySelector('sticky-overlay'));
     await pb.waitForTimeout(300);
     got = await fbr.evaluate(() => window.__got);
     assert.ok(got.some((g) => g.data && g.data.type === 'review:host'), 'handshake repeated after reload');

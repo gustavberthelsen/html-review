@@ -1,19 +1,19 @@
-/* HTML Review overlay: sticky notes on text, elements, or dragged boxes.
- * Injected by the HTML Review server (server.js). All UI lives in one Shadow DOM host, so the page is untouched.
- * Headless mode (window.__HTML_REVIEW_HEADLESS = true): no UI, no network. It only
- * exposes window.__htmlReview.locate(note), which crop.mjs uses for screenshots. */
+/* Sticky overlay: sticky notes on text, elements, or dragged boxes.
+ * Injected by the Sticky server (server.js). All UI lives in one Shadow DOM host, so the page is untouched.
+ * Headless mode (window.__STICKY_HEADLESS = true): no UI, no network. It only
+ * exposes window.__sticky.locate(note), which crop.mjs uses for screenshots. */
 (() => {
   'use strict';
-  if (window.__htmlReview) return;
+  if (window.__sticky) return;
 
-  const HEADLESS = !!window.__HTML_REVIEW_HEADLESS;
+  const HEADLESS = !!window.__STICKY_HEADLESS;
   const PDF_MODE = !!window.__REVIEW_PDF_MODE; // set by the PDF viewer (pdf-viewer.html)
   const SCRIPT = document.currentScript;
   const PATH = (SCRIPT && SCRIPT.dataset.reviewPath) || decodeURIComponent(location.pathname);
   const HTML_MTIME_AT_LOAD = SCRIPT && SCRIPT.dataset.reviewMtime ? parseFloat(SCRIPT.dataset.reviewMtime) : null;
   const API = '/__review';
   const TOKEN = (SCRIPT && SCRIPT.dataset.reviewToken) || '';
-  const SCROLL_KEY = '__htmlReview_scroll:' + PATH;
+  const SCROLL_KEY = '__sticky_scroll:' + PATH;
   // Inside a same-origin workspace page that provides window.__reviewWorkspace (page + Claude terminal side by side)?
   const WS = (() => { try { return window.parent !== window && window.parent.__reviewWorkspace || null; } catch (_) { return null; } })();
   // Inside the VS Code extension's tab (iframe opened with ?vscode=1)? Notes then go to the Claude chat panel.
@@ -334,7 +334,7 @@
   }
 
   // Public API (also used headless by crop.mjs)
-  window.__htmlReview = {
+  window.__sticky = {
     version: 1,
     locate(note) {
       IDX = null; RT.delete(note.id);
@@ -378,7 +378,7 @@
   let hoverEl = null, hoverStack = [];
 
   // ------------------------------------------------------------ DOM
-  host = document.createElement('html-review-overlay');
+  host = document.createElement('sticky-overlay');
   host.style.cssText = 'all:initial;position:fixed;top:0;left:0;width:0;height:0;z-index:2147483647;';
   const shadow = host.attachShadow({ mode: 'open' });
   // .root stays display:none until overlay.css (which sets display:block) has loaded, so nothing

@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/icon.png" width="96" alt=""></p>
 
-# HTML Review
+# Sticky
 
 **Pin sticky notes on an HTML page or PDF inside VS Code, and send them straight to Claude Code.** Claude edits the file, the preview reloads by itself, and each pin turns green with Claude's reply.
 
@@ -15,9 +15,9 @@ Works on macOS, Windows and Linux. Not affiliated with Anthropic.
 ## Install
 
 ### 1. The VS Code extension
-1. Download `html-review-<version>.vsix` from the [latest release](https://github.com/gustavberthelsen/html-review/releases/latest).
+1. Download `sticky-<version>.vsix` from the [latest release](https://github.com/gustavberthelsen/sticky/releases/latest).
 2. In VS Code: Command Palette → **Extensions: Install from VSIX…** and pick the file.
-   Or from a terminal: `code --install-extension html-review-0.1.0.vsix`
+   Or from a terminal: `code --install-extension sticky-0.2.0.vsix`
 
 It needs VS Code 1.90+ (or Cursor/VSCodium) and nothing else: the review server is built in.
 For **→ Claude** to paste notes for you, install the [Claude Code extension](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code). Without it, notes are copied to the clipboard.
@@ -25,10 +25,10 @@ For **→ Claude** to paste notes for you, install the [Claude Code extension](h
 ### 2. The Claude Code plugin (optional, recommended)
 In Claude Code:
 ```
-/plugin marketplace add gustavberthelsen/html-review
-/plugin install html-review@html-review
+/plugin marketplace add gustavberthelsen/sticky
+/plugin install sticky@sticky
 ```
-This adds the `html-review` skill, which runs when you send a `[review: …]` note or say "pick up my notes on page.html". Needs Python 3 for the note scripts.
+This adds the `sticky` skill, which runs when you send a `[review: …]` note or say "pick up my notes on page.html". Needs Python 3 for the note scripts.
 - Screenshot crops (optional): `npm install -g playwright-core && npx playwright install chromium-headless-shell`. Google Chrome or Edge also works as the browser.
 - Annotated-PDF export (optional): `python3 -m pip install pypdf`.
 
@@ -39,7 +39,7 @@ This adds the `html-review` skill, which runs when you send a `[review: …]` no
    Or click the terminal icon in the toolbar to send `pick up my notes on "<file>"` for every open note.
 4. Watch the page update. Green pin = resolved, orange = Claude replied with a question.
 
-If a note doesn't appear in the chat input, press ⌘V / Ctrl+V: it's on the clipboard. Setting **HTML Review: Auto Paste** turns automatic pasting off.
+If a note doesn't appear in the chat input, press ⌘V / Ctrl+V: it's on the clipboard. Setting **Sticky: Auto Paste** turns automatic pasting off.
 
 ## How it works
 - The extension starts a small HTTP server on `127.0.0.1` (random port) for the folder you're working in. It serves your files and injects the overlay script into HTML pages. **Files on disk are never modified.** PDFs open in a bundled [PDF.js](https://mozilla.github.io/pdf.js/) viewer.
@@ -62,14 +62,14 @@ If a note doesn't appear in the chat input, press ⌘V / Ctrl+V: it's on the cli
 ## Development
 ```
 extension/          VS Code extension: extension.js, server.js (review server), media/ (overlay, PDF viewer, PDF.js)
-skills/html-review/ Claude Code skill: SKILL.md + scripts (notes.py, crop.mjs, annotate_pdf.py)
+skills/sticky/ Claude Code skill: SKILL.md + scripts (notes.py, crop.mjs, annotate_pdf.py)
 .claude-plugin/     plugin + marketplace manifests (the repo root is the plugin)
-scripts/            build_vsix.js: packages dist/html-review-<version>.vsix, no dependencies
+scripts/            build_vsix.js: packages dist/sticky-<version>.vsix, no dependencies
 test/               node --test "test/*.test.js"
 ```
 - `node --test "test/*.test.js"` runs the tests (Node 22+; the browser test skips itself unless Playwright is installed).
 - `node scripts/build_vsix.js [--install]` builds the extension, and installs it with `--install`.
-- To try the plugin from a local checkout: `/plugin marketplace add ./path/to/html-review`.
+- To try the plugin from a local checkout: `/plugin marketplace add ./path/to/sticky`.
 - Releases: bump the version in `extension/package.json` and `.claude-plugin/plugin.json`, update `CHANGELOG.md`, then push a `v<version>` tag. CI builds the `.vsix` and attaches it to a GitHub release.
 
 ## License

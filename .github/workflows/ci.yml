@@ -30,8 +30,8 @@ jobs:
         shell: bash
         run: |
           for f in extension/*.js scripts/*.js test/*.js; do node --check "$f"; done
-          node --check skills/html-review/scripts/crop.mjs
-          python -m py_compile skills/html-review/scripts/notes.py skills/html-review/scripts/annotate_pdf.py
+          node --check skills/sticky/scripts/crop.mjs
+          python -m py_compile skills/sticky/scripts/notes.py skills/sticky/scripts/annotate_pdf.py
       - name: Server tests
         run: node --test "test/*.test.js"
       - name: notes.py smoke test
@@ -40,9 +40,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/n/.review/page"
           echo '<html><body>x</body></html>' > "$RUNNER_TEMP/n/page.html"
           echo '{"notes":[{"id":"a","n":1,"status":"open","type":"text","comment":"hi","anchor":{"textQuote":{"exact":"x"}}}]}' > "$RUNNER_TEMP/n/.review/page/feedback.json"
-          python skills/html-review/scripts/notes.py list --file "$RUNNER_TEMP/n/page.html" | grep -q '#1 \[open\] hi'
-          python skills/html-review/scripts/notes.py reply --file "$RUNNER_TEMP/n/page.html" --n 1 --reply done
-          python skills/html-review/scripts/notes.py list --file "$RUNNER_TEMP/n/page.html" --all | grep -q 'earlier reply: done'
+          python skills/sticky/scripts/notes.py list --file "$RUNNER_TEMP/n/page.html" | grep -q '#1 \[open\] hi'
+          python skills/sticky/scripts/notes.py reply --file "$RUNNER_TEMP/n/page.html" --n 1 --reply done
+          python skills/sticky/scripts/notes.py list --file "$RUNNER_TEMP/n/page.html" --all | grep -q 'earlier reply: done'
       - name: Build .vsix
         run: node scripts/build_vsix.js
 
@@ -103,4 +103,4 @@ jobs:
         run: |
           v=$(node -p "require('./extension/package.json').version")
           notes=$(awk "/^## $v/{f=1;next} /^## /{f=0} f" CHANGELOG.md)
-          gh release create "${GITHUB_REF_NAME}" "dist/html-review-$v.vsix" --title "HTML Review $v" --notes "$notes"
+          gh release create "${GITHUB_REF_NAME}" "dist/sticky-$v.vsix" --title "Sticky $v" --notes "$notes"

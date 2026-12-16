@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-notes.py — read and answer html-review notes without hand-editing JSON.
+notes.py — read and answer sticky notes without hand-editing JSON.
 
   python3 notes.py list   --file page.html|doc.pdf [--all]
   python3 notes.py reply  --file page.html --n 3 --reply "Tightened the intro." [--status resolved|open]
   python3 notes.py latest [--root DIR]          # newest file with open notes (default: current folder)
 
 Notes live in <dir>/.review/<stem>/feedback.json for HTML and <dir>/.review/<name.pdf>/feedback.json
-for PDF (written by the HTML Review extension). Stdlib only, Python 3.8+.
+for PDF (written by the Sticky extension). Stdlib only, Python 3.8+.
 `reply` stamps claudeAt, so the overlay's autosave won't overwrite it. Writes are atomic.
 """
 import argparse

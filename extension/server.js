@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * HTML Review server: serves a folder on http://127.0.0.1 and injects the sticky-note overlay
+ * Sticky server: serves a folder on http://127.0.0.1 and injects the sticky-note overlay
  * into every HTML page it serves (files on disk are never modified). PDFs open in a bundled
  * PDF.js viewer with the same overlay. Notes are saved next to the file:
  *   HTML: <dir>/.review/<stem>/feedback.json      PDF: <dir>/.review/<name.pdf>/feedback.json
@@ -171,7 +171,7 @@ function start({ root, port = 0, host = '127.0.0.1' } = {}) {
       if (!inside(VENDOR, f) || !fs.existsSync(f) || !fs.statSync(f).isFile()) return send(res, req, 404, 'Not found', 'text/plain');
       return send(res, req, 200, fs.readFileSync(f), TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream');
     }
-    if (route === '/__review/ping') return json(res, req, 200, { ok: true, app: 'html-review', root, v: PROTOCOL });
+    if (route === '/__review/ping') return json(res, req, 200, { ok: true, app: 'sticky', root, v: PROTOCOL });
     if (route === '/__review/notes') {
       const f = reviewableFromQuery(q);
       if (!f) return json(res, req, 400, { error: 'bad path' });

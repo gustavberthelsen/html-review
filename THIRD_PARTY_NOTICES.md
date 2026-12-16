@@ -1,6 +1,6 @@
 # Third-party notices
 
-HTML Review bundles the following software in `extension/media/vendor/`:
+Sticky bundles the following software in `extension/media/vendor/`:
 
 | Component | Version | License | Files |
 |---|---|---|---|

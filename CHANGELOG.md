@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- Renamed from HTML Review to **Sticky**. The extension id is now `gustavberthelsen.sticky`, so uninstall the old `gustavberthelsen.html-review` first. The setting is now `sticky.autoPaste`, the plugin is `sticky@sticky` and the repository is `gustavberthelsen/sticky`.
+- Notes saved in `.review/` folders carry over unchanged.
+
 ## 0.1.0
 
 First public release.

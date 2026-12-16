@@ -1,14 +1,14 @@
 {
-  "name": "html-review",
-  "description": "HTML Review: sticky-note review of HTML pages and PDFs, from VS Code to Claude Code.",
+  "name": "sticky",
+  "description": "Sticky: pin notes on HTML pages and PDFs in VS Code and send them to Claude Code.",
   "owner": {
     "name": "gustavberthelsen"
   },
   "plugins": [
     {
-      "name": "html-review",
+      "name": "sticky",
       "source": "./",
-      "description": "Sticky-note review loop for HTML and PDF files, paired with the HTML Review VS Code extension."
+      "description": "Review loop for HTML and PDF files, paired with the Sticky VS Code extension."
     }
   ]
 }

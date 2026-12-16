@@ -121,7 +121,7 @@ try {
   for (const { v, notes: group } of groups.values()) {
     const ctx = await browser.newContext({ viewport: { width: v.w, height: v.h }, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
-    await page.addInitScript(() => { window.__HTML_REVIEW_HEADLESS = true; });
+    await page.addInitScript(() => { window.__STICKY_HEADLESS = true; });
     if (IS_PDF) {
       await page.goto(viewerUrl + '?headless=1', { waitUntil: 'load' });
       await page.waitForFunction(() => window.__pdfViewer);
@@ -133,7 +133,7 @@ try {
     await page.waitForTimeout(800);
     for (const n of group) {
       if (IS_PDF && n.anchor && n.anchor.page) await page.evaluate((pg) => window.__pdfViewer.renderPage(pg), n.anchor.page);
-      const rect = await page.evaluate((note) => window.__htmlReview.locate(note), n);
+      const rect = await page.evaluate((note) => window.__sticky.locate(note), n);
       const res = { n: n.n, type: n.type, page: (n.anchor || {}).page, comment: n.comment, found: !!rect, rect, shot: null };
       if (rect) {
         const size = await page.evaluate(() => ({ w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight }));

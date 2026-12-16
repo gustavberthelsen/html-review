@@ -1,4 +1,4 @@
-# HTML Review
+# Sticky
 
 Pin sticky notes on an HTML page or PDF inside VS Code, and send them to Claude Code's chat.
 
@@ -11,12 +11,12 @@ The review server is built in, so there's nothing else to install. For automatic
 
 **Optional:** the Claude Code plugin lets Claude reply on every pin, see screenshots of each note and export notes as PDF comments:
 ```
-/plugin marketplace add gustavberthelsen/html-review
-/plugin install html-review@html-review
+/plugin marketplace add gustavberthelsen/sticky
+/plugin install sticky@sticky
 ```
 
 Notes are saved next to the file in `.review/`. Files are never modified by the preview. Everything runs on `127.0.0.1`, with no telemetry.
 
-**Setting:** `htmlReview.autoPaste` (default on). Turn it off to only copy notes.
+**Setting:** `sticky.autoPaste` (default on). Turn it off to only copy notes.
 
-More: [github.com/gustavberthelsen/html-review](https://github.com/gustavberthelsen/html-review). Not affiliated with Anthropic.
+More: [github.com/gustavberthelsen/sticky](https://github.com/gustavberthelsen/sticky). Not affiliated with Anthropic.

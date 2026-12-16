@@ -1,4 +1,4 @@
-/* HTML Review overlay — lives inside a Shadow DOM root. VSG_LiquidGlass tokens. */
+/* Sticky overlay — lives inside a Shadow DOM root. VSG_LiquidGlass tokens. */
 :host { all: initial; }
 
 .root {

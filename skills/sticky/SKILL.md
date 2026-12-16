@@ -1,12 +1,12 @@
 ---
-name: html-review
-description: Visual review loop for HTML and PDF files. The user pins sticky notes on a page in VS Code's HTML Review tab (on selected text, an element, or a dragged box), and Claude picks the notes up, optionally sees screenshot crops of each spot, edits the source and replies on each note. For other people's PDFs, Claude exports the notes as standard PDF comments or writes a feedback summary. Use when the user says "/html-review", "review this html/pdf", "start a review", "I left notes", "pick up my notes", "apply my feedback", "check my comments on the page", "annotate this pdf", mentions sticky notes or review notes on an HTML or PDF file, or when a prompt starts with "[review:" (a note sent from the review tab).
+name: sticky
+description: Visual review loop for HTML and PDF files. The user pins sticky notes on a page in VS Code's Sticky tab (on selected text, an element, or a dragged box), and Claude picks the notes up, optionally sees screenshot crops of each spot, edits the source and replies on each note. For other people's PDFs, Claude exports the notes as standard PDF comments or writes a feedback summary. Use when the user says "/sticky", "review this html/pdf", "start a review", "I left notes", "pick up my notes", "apply my feedback", "check my comments on the page", "annotate this pdf", mentions sticky notes or review notes on an HTML or PDF file, or when a prompt starts with "[review:" (a note sent from the review tab).
 allowed-tools: Read, Edit, Write, Bash, Glob, Grep
 ---
 
 # HTML/PDF Review: sticky notes on a page, picked up by Claude
 
-The user reviews pages with the **HTML Review** VS Code extension: right-click an `.html`/`.htm`/`.pdf` → **Review with Claude**. The page opens in a tab with a sticky-note toolbar; PDFs open in a bundled PDF.js viewer (Text and Box notes, no Element mode). **Files on disk are never changed by the tab.**
+The user reviews pages with the **Sticky** VS Code extension: right-click an `.html`/`.htm`/`.pdf` → **Review with Claude**. The page opens in a tab with a sticky-note toolbar; PDFs open in a bundled PDF.js viewer (Text and Box notes, no Element mode). **Files on disk are never changed by the tab.**
 - Notes autosave next to the file:
   - HTML: `<dir>/.review/<stem>/feedback.json`
   - PDF: `<dir>/.review/<name.pdf>/feedback.json`
@@ -37,7 +37,7 @@ If the extension isn't installed, point to the project's README (install the `.v
 3. Reply on the note: `notes.py reply --file "<abs file>" --n N --reply "<what changed>"`, so the pin turns green.
 4. Answer in one or two lines. The user is watching the page change, not reading a report.
 
-## B. Pick up notes ("/html-review", "pick up my notes")
+## B. Pick up notes ("/sticky", "pick up my notes")
 1. **Find the file.** Use the path the user gave (the toolbar sends `pick up my notes on "<abs path>"`). Otherwise run `notes.py latest`, and ask if nothing is found.
 2. **List** with `notes.py list --file X`. Only open notes count.
 3. **Look** with `crop.mjs --file X`, then `Read` every `shots/nN.png`. Look before you act. If cropping isn't available, rely on the anchors from `list`.

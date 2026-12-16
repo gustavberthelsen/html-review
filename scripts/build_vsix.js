@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Package the VS Code extension as dist/html-review-<version>.vsix (a zip in VSIX layout).
+ * Package the VS Code extension as dist/sticky-<version>.vsix (a zip in VSIX layout).
  * No dependencies: run with Node 18+.
  *
  *   node scripts/build_vsix.js              # build

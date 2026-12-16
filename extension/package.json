@@ -1,14 +1,14 @@
 {
-  "name": "html-review",
-  "displayName": "HTML Review",
+  "name": "sticky",
+  "displayName": "Sticky",
   "description": "Preview HTML pages and PDFs in a VS Code tab, pin sticky notes on them, and send each note to Claude Code's chat. The tab reloads when the file changes. Not affiliated with Anthropic.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "gustavberthelsen",
   "license": "MIT",
   "icon": "icon.png",
-  "repository": { "type": "git", "url": "https://github.com/gustavberthelsen/html-review" },
-  "bugs": { "url": "https://github.com/gustavberthelsen/html-review/issues" },
-  "homepage": "https://github.com/gustavberthelsen/html-review#readme",
+  "repository": { "type": "git", "url": "https://github.com/gustavberthelsen/sticky" },
+  "bugs": { "url": "https://github.com/gustavberthelsen/sticky/issues" },
+  "homepage": "https://github.com/gustavberthelsen/sticky#readme",
   "keywords": ["html", "pdf", "review", "annotate", "sticky notes", "claude", "claude code", "feedback"],
   "engines": { "vscode": "^1.90.0" },
   "categories": ["Visualization", "Other"],
@@ -17,32 +17,32 @@
   "activationEvents": [],
   "capabilities": {
     "untrustedWorkspaces": { "supported": false, "description": "The preview runs the page's own JavaScript, so it is only available in trusted folders." },
-    "virtualWorkspaces": { "supported": false, "description": "HTML Review needs files on disk." }
+    "virtualWorkspaces": { "supported": false, "description": "Sticky needs files on disk." }
   },
   "contributes": {
     "commands": [
       {
-        "command": "htmlReview.open",
+        "command": "sticky.open",
         "title": "Review with Claude",
-        "category": "HTML Review",
+        "category": "Sticky",
         "icon": "$(comment-discussion)"
       }
     ],
     "menus": {
       "explorer/context": [
-        { "command": "htmlReview.open", "when": "resourceScheme == file && resourceExtname =~ /\\.(html?|pdf)$/i", "group": "navigation@90" }
+        { "command": "sticky.open", "when": "resourceScheme == file && resourceExtname =~ /\\.(html?|pdf)$/i", "group": "navigation@90" }
       ],
       "editor/title": [
-        { "command": "htmlReview.open", "when": "resourceScheme == file && resourceExtname =~ /\\.(html?|pdf)$/i", "group": "navigation" }
+        { "command": "sticky.open", "when": "resourceScheme == file && resourceExtname =~ /\\.(html?|pdf)$/i", "group": "navigation" }
       ],
       "editor/title/context": [
-        { "command": "htmlReview.open", "when": "resourceScheme == file && resourceExtname =~ /\\.(html?|pdf)$/i" }
+        { "command": "sticky.open", "when": "resourceScheme == file && resourceExtname =~ /\\.(html?|pdf)$/i" }
       ]
     },
     "configuration": {
-      "title": "HTML Review",
+      "title": "Sticky",
       "properties": {
-        "htmlReview.autoPaste": {
+        "sticky.autoPaste": {
           "type": "boolean",
           "default": true,
           "description": "Paste a sent note straight into the Claude Code chat input. Turn off to only copy it to the clipboard."
