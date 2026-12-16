@@ -1,6 +1,6 @@
 {
   "name": "sticky",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Pick up sticky notes left on HTML pages and PDFs in the Sticky VS Code extension: Claude edits the source and replies on each note.",
   "author": { "name": "gustavberthelsen" },
   "homepage": "https://github.com/gustavberthelsen/sticky",

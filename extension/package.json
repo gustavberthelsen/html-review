@@ -2,7 +2,7 @@
   "name": "sticky",
   "displayName": "Sticky",
   "description": "Preview HTML pages and PDFs in a VS Code tab, pin sticky notes on them, and send each note to Claude Code's chat. The tab reloads when the file changes. Not affiliated with Anthropic.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "publisher": "gustavberthelsen",
   "license": "MIT",
   "icon": "icon.png",

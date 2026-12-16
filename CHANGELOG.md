@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- **Install on machines that block plugin marketplaces:** `scripts/install_personal.py` installs the skill as a personal skill on macOS, Windows and Linux (`--dry-run`, `--uninstall`, never overwrites what it didn't create). The README and launch page now show both ways.
+- Screenshot crops (`crop.mjs`) now also work from a personal-skill install: they find the review server in the installed VS Code extension (or `$STICKY_DIR`) instead of needing the repo. If it can't be found, the script exits with code 3 and a hint, like a missing Playwright.
+- The VS Code extension itself is unchanged.
+
 ## 0.3.0
 
 - Pages can save a result of their own: `POST /__review/sidecar` writes `.review/<stem>/<kind>.json` next to the page's notes (same token and host checks as notes). Used by [Hunch](https://github.com/gustavberthelsen/hunch) compare pages and reference cards.

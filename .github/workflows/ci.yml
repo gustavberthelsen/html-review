@@ -31,7 +31,8 @@ jobs:
         run: |
           for f in extension/*.js scripts/*.js test/*.js; do node --check "$f"; done
           node --check skills/sticky/scripts/crop.mjs
-          python -m py_compile skills/sticky/scripts/notes.py skills/sticky/scripts/annotate_pdf.py
+          node --check skills/sticky/scripts/sticky_paths.mjs
+          python -m py_compile skills/sticky/scripts/notes.py skills/sticky/scripts/annotate_pdf.py scripts/install_personal.py
       - name: Server tests
         run: node --test "test/*.test.js"
       - name: notes.py smoke test
