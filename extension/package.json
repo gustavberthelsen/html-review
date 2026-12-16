@@ -2,7 +2,7 @@
   "name": "sticky",
   "displayName": "Sticky",
   "description": "Preview HTML pages and PDFs in a VS Code tab, pin sticky notes on them, and send each note to Claude Code's chat. The tab reloads when the file changes. Not affiliated with Anthropic.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "gustavberthelsen",
   "license": "MIT",
   "icon": "icon.png",
@@ -14,7 +14,7 @@
   "categories": ["Visualization", "Other"],
   "main": "./extension.js",
   "extensionKind": ["ui", "workspace"],
-  "activationEvents": [],
+  "activationEvents": ["onUri"],
   "capabilities": {
     "untrustedWorkspaces": { "supported": false, "description": "The preview runs the page's own JavaScript, so it is only available in trusted folders." },
     "virtualWorkspaces": { "supported": false, "description": "Sticky needs files on disk." }

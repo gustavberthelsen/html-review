@@ -22,6 +22,7 @@ const VENDOR = path.join(MEDIA, 'vendor');
 const PROTOCOL = 1;
 const REVIEWABLE = /\.(html?|pdf)$/i;
 const MAX_BODY = 2 * 1024 * 1024;
+const SIDECAR_KIND = /^[a-z][a-z0-9-]{0,30}$/;   // POST /__review/sidecar → .review/<stem>/<kind>.json
 const WIN = process.platform === 'win32';
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -205,7 +206,7 @@ function start({ root, port = 0, host = '127.0.0.1' } = {}) {
   }
 
   function handlePost(req, res, url) {
-    if (url.pathname !== '/__review/notes') return json(res, req, 404, { error: 'not found' });
+    if (url.pathname !== '/__review/notes' && url.pathname !== '/__review/sidecar') return json(res, req, 404, { error: 'not found' });
     if (!guard(req)) { req.resume(); return json(res, req, 403, { error: 'forbidden' }); }
     const chunks = []; let size = 0; let aborted = false;
     req.on('data', (c) => {
@@ -219,6 +220,7 @@ function start({ root, port = 0, host = '127.0.0.1' } = {}) {
       if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return json(res, req, 400, { error: 'bad json' });
       const f = resolve(payload.path || '');
       if (!f || !REVIEWABLE.test(f) || !fs.existsSync(f) || !fs.statSync(f).isFile()) return json(res, req, 400, { error: 'bad path' });
+      if (url.pathname === '/__review/sidecar') return saveSidecar(req, res, f, payload);
       let onDisk = [];
       try { onDisk = readNotes(f).notes || []; } catch (_) { onDisk = []; }
       const notes = mergeNotes(Array.isArray(payload.notes) ? payload.notes : [], onDisk);
@@ -226,6 +228,20 @@ function start({ root, port = 0, host = '127.0.0.1' } = {}) {
       try { atomicWriteJson(notesFile(f), data); } catch (e) { return json(res, req, 500, { error: 'could not save: ' + e.code }); }
       json(res, req, 200, { ok: true, mtime: mtime(notesFile(f)), notes });
     });
+  }
+
+  // A page's own result (e.g. a Hunch reference card's brief or a compare page's choice), saved next to its notes.
+  // feedback.json stays the overlay's: that kind is refused here.
+  function saveSidecar(req, res, f, payload) {
+    const kind = String(payload.kind || '');
+    if (!SIDECAR_KIND.test(kind) || kind === 'feedback') return json(res, req, 400, { error: 'bad kind' });
+    const data = payload.data;
+    if (!data || typeof data !== 'object') return json(res, req, 400, { error: 'data must be an object or a list' });
+    const out = path.join(sidecarDir(f), kind + '.json');
+    try { atomicWriteJson(out, { version: 1, file: f, kind, saved: new Date().toISOString(), data }); } catch (e) {
+      return json(res, req, 500, { error: 'could not save: ' + e.code });
+    }
+    json(res, req, 200, { ok: true, saved: out });
   }
 
   const server = http.createServer((req, res) => {

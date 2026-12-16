@@ -20,7 +20,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(EXT, 'package.json'), 'utf8'));
 // [zip path, absolute source]
 const files = [];
 const add = (zipPath, src) => files.push([zipPath, src]);
-for (const f of ['package.json', 'extension.js', 'server.js', 'icon.png']) add('extension/' + f, path.join(EXT, f));
+for (const f of ['package.json', 'extension.js', 'server.js', 'uri.js', 'icon.png']) add('extension/' + f, path.join(EXT, f));
 add('extension/README.md', path.join(EXT, 'README.md'));
 add('extension/CHANGELOG.md', path.join(REPO, 'CHANGELOG.md'));
 add('extension/LICENSE.txt', path.join(REPO, 'LICENSE'));

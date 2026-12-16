@@ -5,6 +5,7 @@ const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
 const reviewServer = require('./server');
+const { resolveOpenTarget } = require('./uri');
 
 const MAC = process.platform === 'darwin';
 const PASTE_KEY = MAC ? '⌘V' : 'Ctrl+V';
@@ -13,6 +14,16 @@ const servers = new Map();  // root folder -> Promise<server>
 
 function activate(context) {
   context.subscriptions.push(vscode.commands.registerCommand('sticky.open', (uri) => open(uri, context)));
+  // vscode://gustavberthelsen.sticky/open?b64=<base64url path>: lets a tool (e.g. a Claude skill) open a page here
+  context.subscriptions.push(vscode.window.registerUriHandler({
+    handleUri(link) {
+      if (!vscode.workspace.isTrusted) { vscode.window.showWarningMessage('Sticky works in trusted folders only.'); return; }
+      const folders = (vscode.workspace.workspaceFolders || []).filter((f) => f.uri.scheme === 'file').map((f) => f.uri.fsPath);
+      const r = resolveOpenTarget(link.path, link.query, folders);
+      if (r.error) { vscode.window.showWarningMessage(r.error); return; }
+      return open(vscode.Uri.file(r.file), context);
+    },
+  }));
 }
 
 async function deactivate() {

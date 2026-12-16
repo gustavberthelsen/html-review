@@ -17,7 +17,7 @@ Works on macOS, Windows and Linux. Not affiliated with Anthropic.
 ### 1. The VS Code extension
 1. Download `sticky-<version>.vsix` from the [latest release](https://github.com/gustavberthelsen/sticky/releases/latest).
 2. In VS Code: Command Palette → **Extensions: Install from VSIX…** and pick the file.
-   Or from a terminal: `code --install-extension sticky-0.2.0.vsix`
+   Or from a terminal: `code --install-extension sticky-0.3.0.vsix`
 
 It needs VS Code 1.90+ (or Cursor/VSCodium) and nothing else: the review server is built in.
 For **→ Claude** to paste notes for you, install the [Claude Code extension](https://marketplace.visualstudio.com/items?itemName=anthropic.claude-code). Without it, notes are copied to the clipboard.
@@ -46,6 +46,8 @@ If a note doesn't appear in the chat input, press ⌘V / Ctrl+V: it's on the cli
 - Notes are saved as JSON next to the file: `<dir>/.review/<stem>/feedback.json` (HTML) or `<dir>/.review/<name.pdf>/feedback.json` (PDF). Add `.review/` to your `.gitignore` if you don't want to commit them.
 - **→ Claude** copies the note, focuses the Claude Code chat (`claude-vscode.focus`) and pastes. Nothing is sent until you press Enter.
 - The tab polls for changes and reloads when the file or its notes change.
+- Pages can save results of their own through the same server (`POST /__review/sidecar` → `.review/<stem>/<kind>.json`). [Hunch](https://github.com/gustavberthelsen/hunch) uses this for its compare pages and reference cards.
+- Other tools can open a Review tab with `vscode://gustavberthelsen.sticky/open?b64=<base64url of the absolute path>` (e.g. `code --open-url …`). It only opens `.html`/`.htm`/`.pdf` files inside a folder open in that window.
 
 ## Privacy and security
 - Everything stays on your machine: there are no network calls beyond `127.0.0.1` and no telemetry.
@@ -61,7 +63,7 @@ If a note doesn't appear in the chat input, press ⌘V / Ctrl+V: it's on the cli
 
 ## Development
 ```
-extension/          VS Code extension: extension.js, server.js (review server), media/ (overlay, PDF viewer, PDF.js)
+extension/          VS Code extension: extension.js, server.js (review server), uri.js (open link), media/ (overlay, PDF viewer, PDF.js)
 skills/sticky/ Claude Code skill: SKILL.md + scripts (notes.py, crop.mjs, annotate_pdf.py)
 .claude-plugin/     plugin + marketplace manifests (the repo root is the plugin)
 scripts/            build_vsix.js: packages dist/sticky-<version>.vsix, no dependencies

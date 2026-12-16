@@ -8,6 +8,7 @@ const path = require('path');
 const http = require('http');
 const { spawn } = require('child_process');
 const { start, sidecarDir, mergeNotes } = require('../extension/server');
+const { resolveOpenTarget, encodeOpenPath } = require('../extension/uri');
 
 // A folder with spaces and non-ASCII characters, like real document folders
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'sticky æøå '));
@@ -170,6 +171,50 @@ test('bad requests: unknown file, non-reviewable path, bad JSON, wrong method', 
   assert.strictEqual((await request('GET', '/__review/notes?path=/Sub%20folder/style.css')).status, 400);
   assert.strictEqual((await request('DELETE', '/Sub%20folder/style.css')).status, 405);
   assert.strictEqual((await request('GET', '/nope.html')).status, 404);
+});
+
+const postSidecar = (payload, headers = {}) => request('POST', '/__review/sidecar', {
+  headers: Object.assign({ 'Content-Type': 'application/json', 'X-Review-Token': srv.token }, headers), body: payload });
+
+test('sidecar: a page can save its own result as <kind>.json next to its notes', async () => {
+  const r = await postSidecar({ path: relOf(PAGE), kind: 'choice', data: { picked: 'B', fine_tuned: { '--radius': 14 } } });
+  assert.strictEqual(r.status, 200, r.body);
+  const out = path.join(sidecarDir(PAGE), 'choice.json');
+  assert.strictEqual(JSON.parse(r.body).saved, out);
+  const saved = JSON.parse(fs.readFileSync(out, 'utf8'));
+  assert.strictEqual(saved.kind, 'choice');
+  assert.strictEqual(saved.file, PAGE);
+  assert.deepStrictEqual(saved.data, { picked: 'B', fine_tuned: { '--radius': 14 } });
+  assert.match(saved.saved, /^\d{4}-\d\d-\d\dT/);
+});
+
+test('sidecar: refuses a missing token, bad kinds, feedback, bad data, traversal and big bodies', async () => {
+  const ok = { path: relOf(PAGE), kind: 'brief', data: { keep: [] } };
+  assert.strictEqual((await postSidecar(ok, { 'X-Review-Token': 'nope' })).status, 403);
+  assert.strictEqual((await postSidecar(ok, { Origin: 'http://evil.example' })).status, 403);
+  for (const kind of ['', 'Brief', '../x', 'a/b', 'feedback', 'x'.repeat(40), 7]) {
+    assert.strictEqual((await postSidecar(Object.assign({}, ok, { kind }))).status, 400, 'kind ' + kind);
+  }
+  assert.strictEqual((await postSidecar(Object.assign({}, ok, { data: 'text' }))).status, 400);
+  assert.strictEqual((await postSidecar(Object.assign({}, ok, { data: null }))).status, 400);
+  assert.strictEqual((await postSidecar(Object.assign({}, ok, { path: '/../outside-secret.txt' }))).status, 400);
+  assert.strictEqual((await postSidecar(Object.assign({}, ok, { path: '/Sub folder/style.css' }))).status, 400);
+  const big = await postSidecar(Object.assign({}, ok, { data: { blob: 'x'.repeat(2 * 1024 * 1024 + 10) } })).catch(() => ({ status: 413 }));
+  assert.strictEqual(big.status, 413);
+  assert.ok(!fs.existsSync(path.join(sidecarDir(PAGE), 'brief.json')), 'nothing written by refused requests');
+});
+
+test('open link: resolves a reviewable file inside an open folder, refuses everything else', () => {
+  const q = (f) => 'b64=' + encodeOpenPath(f);
+  assert.deepStrictEqual(resolveOpenTarget('/open', q(PAGE), [ROOT]), { file: PAGE });
+  assert.deepStrictEqual(resolveOpenTarget('/open', 'x=1&' + q(PDF), [SUB]), { file: PDF });
+  assert.match(resolveOpenTarget('/open', q(PAGE), [path.join(ROOT, 'site')]).error, /inside a folder open/);
+  assert.match(resolveOpenTarget('/open', q(PAGE), []).error, /inside a folder open/);
+  assert.match(resolveOpenTarget('/open', q(path.join(SUB, 'style.css')), [ROOT]).error, /\.html, \.htm and \.pdf/);
+  assert.match(resolveOpenTarget('/open', q(path.join(SUB, 'missing.html')), [ROOT]).error, /not found/);
+  assert.match(resolveOpenTarget('/open', q('relative/page.html'), [ROOT]).error, /absolute/);
+  assert.match(resolveOpenTarget('/open', 'file=' + PAGE, [ROOT]).error, /no file/);
+  assert.match(resolveOpenTarget('/other', q(PAGE), [ROOT]).error, /Unknown/);
 });
 
 test('sidecar names: HTML keeps the stem, PDF keeps the extension', () => {

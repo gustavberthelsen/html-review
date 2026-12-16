@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- Pages can save a result of their own: `POST /__review/sidecar` writes `.review/<stem>/<kind>.json` next to the page's notes (same token and host checks as notes). Used by [Hunch](https://github.com/gustavberthelsen/hunch) compare pages and reference cards.
+- Open link for other tools: `vscode://gustavberthelsen.sticky/open?b64=<base64url of the absolute path>` opens a Review tab. Only for `.html`, `.htm` and `.pdf` files inside a folder that is open in the window, and only in trusted folders.
+
 ## 0.2.0
 
 - Renamed from HTML Review to **Sticky**. The extension id is now `gustavberthelsen.sticky`, so uninstall the old `gustavberthelsen.html-review` first. The setting is now `sticky.autoPaste`, the plugin is `sticky@sticky` and the repository is `gustavberthelsen/sticky`.
