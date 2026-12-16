@@ -14,7 +14,7 @@ const TMP = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sticky inst Ã
 const PY = ['python3', 'python'].find((c) => spawnSync(c, ['--version']).status === 0);
 
 function install(claude, ...args) {
-  return spawnSync(PY, [INSTALLER, '--claude-dir', claude, ...args], { encoding: 'utf8' });
+  return spawnSync(PY, [INSTALLER, '--claude-dir', claude, ...args], { encoding: 'utf8', env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
 }
 
 test('installer: install, update, uninstall', { skip: !PY && 'no python' }, () => {
@@ -103,17 +103,23 @@ test('findSticky: env override, repo, then newest non-obsolete installed extensi
 });
 
 test('crop.mjs exits 3 with a hint when no Sticky server can be found', () => {
-  const stage = path.join(TMP, 'stage');
+  // plain ASCII folder names here: this test is about finding the server, not about unusual paths
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sticky-crop-')));
+  const stage = path.join(base, 'stage');
+  fs.mkdirSync(path.join(stage, 'skills'), { recursive: true });
   fs.cpSync(path.join(REPO, 'skills', 'sticky'), path.join(stage, 'skills', 'sticky'), { recursive: true });
-  const page = path.join(TMP, 'p', 'a.html');
+  const cropPath = path.join(stage, 'skills', 'sticky', 'scripts', 'crop.mjs');
+  assert.ok(fs.existsSync(cropPath), 'staged copy exists: ' + cropPath);
+  const page = path.join(base, 'p', 'a.html');
   fs.mkdirSync(path.dirname(page), { recursive: true });
   fs.writeFileSync(page, '<html></html>');
-  const home = path.join(TMP, 'nohome');
+  const home = path.join(base, 'nohome');
   fs.mkdirSync(home, { recursive: true });
-  const r = spawnSync(process.execPath, [path.join(stage, 'skills', 'sticky', 'scripts', 'crop.mjs'), '--file', page],
+  const r = spawnSync(process.execPath, [cropPath, '--file', page],
     { encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home, STICKY_DIR: '' } });
   assert.strictEqual(r.status, 3, r.stdout + r.stderr);
   assert.match(r.stderr, /VS Code extension/);
+  fs.rmSync(base, { recursive: true, force: true });
 });
 
 test.after(() => fs.rmSync(TMP, { recursive: true, force: true }));

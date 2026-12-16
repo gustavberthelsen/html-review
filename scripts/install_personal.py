@@ -27,6 +27,9 @@ def version():
 
 
 def main(argv=None):
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(description="Install the Sticky skill as a personal Claude Code skill.")
     ap.add_argument("--claude-dir", help="Claude Code config folder (default: $CLAUDE_CONFIG_DIR or ~/.claude)")
     ap.add_argument("--uninstall", action="store_true", help="remove what this script installed")
@@ -68,7 +71,7 @@ def main(argv=None):
     (dst / MARKER).write_text(json.dumps({"version": version(), "source": str(REPO)}) + "\n", encoding="utf-8")
     print(f"\nSticky skill {version()} installed. Restart Claude Code (or start a new chat), then say \"pick up my notes on page.html\".\n"
           "Still needed: the VS Code extension. Download sticky-<version>.vsix from\n"
-          "https://github.com/gustavberthelsen/sticky/releases/latest and use Extensions: Install from VSIX…")
+          "https://github.com/gustavberthelsen/sticky/releases/latest and use Extensions: Install from VSIX...")
     return 0
 
 
